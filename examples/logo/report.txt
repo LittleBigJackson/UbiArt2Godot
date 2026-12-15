@@ -1,7 +1,7 @@
-UbiArt2Godot report: logo
+UbiArt2Godot report: logo V2
 rules: Origins / Jungle Run
 fps 60, scale 64, step 1
-patches: 186, atlases: 5
+patches: 186, atlases: 5, bones: 122
 
 log_apparition: 34 frames, 23 patches
 log_apparition_ru: 34 frames, 23 patches

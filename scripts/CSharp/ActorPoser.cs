@@ -159,6 +159,50 @@ public sealed class ActorPoser
 		return CollectCharacterDraws(_selectedAnimation, frame, out _);
 	}
 
+	/// <summary>One skeleton bone at one frame, in the same space as <see cref="PatchDraw.Vertices"/>
+	/// (the baker flips y the same way for bones and vertices). Used to export the skeleton as Skeleton2D.</summary>
+	public sealed class SkeletonBonePose
+	{
+		public string Name = "";
+		public int Parent = -1;          // index into the same array, -1 = root
+		public Vector2 Position;         // world position of the bone start
+		public float Angle;              // world angle (UbiArt convention)
+		public Vector2 Scale;            // scale without the bone length
+		public float BoneLength;         // distance along the bone's x axis to where its children start
+	}
+
+	/// <summary>The whole skeleton at one frame of the selected animation (rest pose when the poser has none).
+	/// Bone lengths are the skeleton's own; the per-template Origins override only applies while posing patches.</summary>
+	public SkeletonBonePose[] PoseSkeleton(float frame)
+	{
+		if (_currentSkeleton == null) return Array.Empty<SkeletonBonePose>();
+
+		_animationPlaybackFrame = frame;
+		_transformCache.Clear();
+		_skeletonTransforms = null;
+		_boneLengthOverride = null;
+
+		BoneTransform[] transforms = GetSkeletonTransforms();
+		var result = new SkeletonBonePose[transforms.Length];
+
+		for (int i = 0; i < transforms.Length; i++)
+		{
+			result[i] = new SkeletonBonePose
+			{
+				Name = _currentSkeleton.Bones[i].Tag.ToString() ?? "",
+				Parent = _skeletonParents![i],
+				Position = transforms[i].Position,
+				Angle = transforms[i].Angle,
+				Scale = transforms[i].ScalePreLength,
+				BoneLength = transforms[i].BoneLength
+			};
+		}
+
+		_skeletonTransforms = null;   // do not leak this pose into the next Pose()
+		_transformCache.Clear();
+		return result;
+	}
+
 	void ActivateSkeleton(AnimSkeleton skeleton)
 	{
 		_currentSkeleton = skeleton;

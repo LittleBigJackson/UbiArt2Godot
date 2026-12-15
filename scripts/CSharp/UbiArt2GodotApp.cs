@@ -34,7 +34,7 @@ public partial class UbiArt2GodotApp : Control
 	LineEdit _outEdit = null!, _nameEdit = null!;
 	SpinBox _fps = null!, _scale = null!, _zScale = null!, _step = null!;
 	OptionButton _format = null!, _rules = null!;
-	CheckBox _linear = null!, _pngs = null!;
+	CheckBox _linear = null!, _pngs = null!, _skeleton = null!, _animBones = null!;
 
 	// ---- preview
 	SubViewportContainer _viewportBox = null!;
@@ -172,8 +172,12 @@ public partial class UbiArt2GodotApp : Control
 
 		_linear = new CheckBox { Text = "Interpolate between frames", ButtonPressed = true };
 		_pngs = new CheckBox { Text = "Also export atlas PNGs", ButtonPressed = true };
+		_skeleton = new CheckBox { Text = "Add skeleton (Skeleton2D + Bone2D)", ButtonPressed = true };
+		_animBones = new CheckBox { Text = "Animate the bones", ButtonPressed = true };
 		_advanced.AddChild(_linear);
 		_advanced.AddChild(_pngs);
+		_advanced.AddChild(_skeleton);
+		_advanced.AddChild(_animBones);
 
 		_applyButton = Btn("Re-bake with these settings", () => _ = BakeAll());
 		_advanced.AddChild(_applyButton);
@@ -401,7 +405,13 @@ public partial class UbiArt2GodotApp : Control
 		Rules = (RulesMode)_rules.Selected
 	};
 
-	BuildOptions ReadBuildOptions() => new() { ZScale = (float)_zScale.Value, LinearInterpolation = _linear.ButtonPressed };
+	BuildOptions ReadBuildOptions() => new()
+	{
+		ZScale = (float)_zScale.Value,
+		LinearInterpolation = _linear.ButtonPressed,
+		ExportSkeleton = _skeleton.ButtonPressed,
+		AnimateSkeleton = _animBones.ButtonPressed
+	};
 
 	void SetBusy(bool busy)
 	{

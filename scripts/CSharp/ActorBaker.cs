@@ -40,12 +40,22 @@ namespace UbiArt2Godot
 		public bool Fades;                               // alpha is below 1 somewhere
 	}
 
+	/// <summary>One skeleton bone: the rest pose is local to its parent, in Godot 2D space and pixels.</summary>
+	public sealed class BakedBone
+	{
+		public string Name = "";
+		public int Parent = -1;
+		public Transform2D Rest = Transform2D.Identity;
+		public float Length;                             // pixels, along the bone's local x axis
+	}
+
 	public sealed class BakedAnim
 	{
 		public string Name = "";
 		public float LengthFrames;
 		public int[] Frames = Array.Empty<int>();
 		public Dictionary<int, PatchSample?[]> Series = new();   // patch id -> one entry per frame (null = not drawn)
+		public Transform2D[]?[]? BoneFrames;                     // frame -> local transform of every bone (null = not sampled)
 		public List<string> Warnings = new();
 		public string Error = "";
 		public bool Ok => Error.Length == 0;
@@ -58,6 +68,7 @@ namespace UbiArt2Godot
 		public bool LegendsRules;
 		public List<(string Name, Texture2D Texture)> Atlases = new();
 		public List<BakedPatch> Patches = new();         // sorted back to front by their first Z
+		public List<BakedBone> Skeleton = new();         // empty = not exported
 		public List<BakedAnim> Anims = new();
 		public string DefaultAnimation = "";
 		public List<string> Notes = new();
@@ -169,6 +180,9 @@ namespace UbiArt2Godot
 			ActorPoser.LegendsMode = legends;
 			result.LegendsRules = legends;
 
+			try { result.Skeleton = BuildSkeleton(skeleton, options.Scale); }
+			catch (Exception e) { result.Notes.Add("skeleton not exported: " + e.Message); }
+
 			// ---- bake
 			var patchIds = new Dictionary<(AnimPatchBank, int, int), int>();
 			var patches = new List<BakedPatch>();
@@ -199,6 +213,7 @@ namespace UbiArt2Godot
 				int frameCount = Math.Max(1, (int)Math.Ceiling(track.Length));
 				int step = Math.Max(1, options.Step);
 				baked.Frames = Enumerable.Range(0, (frameCount + step - 1) / step).Select(i => i * step).ToArray();
+				if (result.Skeleton.Count > 0) baked.BoneFrames = new Transform2D[baked.Frames.Length][];
 
 				int poseFailures = 0;
 				string lastError = "";
@@ -239,6 +254,12 @@ namespace UbiArt2Godot
 						series[fi] = new PatchSample { Pos = pos, Z = draw.Z, Alpha = draw.Alpha };
 					}
 
+					if (baked.BoneFrames != null)
+					{
+						try { baked.BoneFrames[fi] = LocalPose(poser.PoseSkeleton(baked.Frames[fi]), options.Scale); }
+						catch (Exception) { /* this frame keeps the rest pose */ }
+					}
+
 					if (clock.ElapsedMilliseconds > 12)
 					{
 						float done = (a + (fi + 1f) / baked.Frames.Length) / animations.Count;
@@ -262,6 +283,56 @@ namespace UbiArt2Godot
 
 			await progress(1f, "Baked " + result.Patches.Count + " patches");
 			return result;
+		}
+
+		// ---- skeleton -> Skeleton2D data
+
+		static float SafeScale(float v) => MathF.Abs(v) < 1e-3f ? (v < 0f ? -1e-3f : 1e-3f) : v;
+
+		/// <summary>
+		/// A bone's world transform in Godot space. UbiArt places a bone by position + angle and scales it on its own
+		/// (the parent's scale only moves the child's origin), which is exactly an affine matrix, so no skew is lost:
+		/// Godot rotation = -angle, y is mirrored the same way the patch vertices are.
+		/// </summary>
+		static Transform2D WorldOf(ActorPoser.SkeletonBonePose p, float scale)
+		{
+			float r = -p.Angle;
+			Vector2 x = new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * SafeScale(p.Scale.X);
+			Vector2 y = new Vector2(-Mathf.Sin(r), Mathf.Cos(r)) * -SafeScale(p.Scale.Y);
+			return new Transform2D(x, y, new Vector2(p.Position.X * scale, -p.Position.Y * scale));
+		}
+
+		/// <summary>Local transforms (relative to each bone's parent) for one posed skeleton.</summary>
+		public static Transform2D[] LocalPose(ActorPoser.SkeletonBonePose[] pose, float scale)
+		{
+			var world = new Transform2D[pose.Length];
+			var local = new Transform2D[pose.Length];
+
+			for (int i = 0; i < pose.Length; i++) world[i] = WorldOf(pose[i], scale);
+			for (int i = 0; i < pose.Length; i++)
+				local[i] = pose[i].Parent >= 0 ? world[pose[i].Parent].AffineInverse() * world[i] : world[i];
+
+			return local;
+		}
+
+		static List<BakedBone> BuildSkeleton(AnimSkeleton skeleton, float scale)
+		{
+			ActorPoser.SkeletonBonePose[] rest = new ActorPoser(skeleton, null).PoseSkeleton(0f);
+			Transform2D[] local = LocalPose(rest, scale);
+
+			var bones = new List<BakedBone>();
+			var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+			for (int i = 0; i < rest.Length; i++)
+			{
+				string name = rest[i].Name.Length > 0 ? ActorSource.Sanitize(rest[i].Name) : "bone_" + i;
+				string unique = name;
+				for (int n = 2; !used.Add(unique); n++) unique = name + "_" + n;
+
+				bones.Add(new BakedBone { Name = unique, Parent = rest[i].Parent, Rest = local[i], Length = Math.Max(0f, rest[i].BoneLength) * scale });
+			}
+
+			return bones;
 		}
 
 		/// <summary>

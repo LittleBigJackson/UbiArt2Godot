@@ -12,6 +12,8 @@ namespace UbiArt2Godot
 		public float ZScale = 100f;            // UbiArt Z -> z_index multiplier
 		public bool LinearInterpolation = true;
 		public float PositionEpsilon = 0.01f;  // pixels; vertex changes below this are not keyed
+		public bool ExportSkeleton = true;     // add a Skeleton2D with one Bone2D per skeleton bone
+		public bool AnimateSkeleton = true;    // key the bones in every animation (the polygons are not skinned to them)
 	}
 
 	/// <summary>
@@ -58,9 +60,12 @@ namespace UbiArt2Godot
 				nodes[patch.Id] = node;
 			}
 
+			Dictionary<int, string>? bonePaths = options.ExportSkeleton && actor.Skeleton.Count > 0 ? AddSkeleton(root, actor.Skeleton) : null;
+			HashSet<int>? animatedBones = bonePaths != null && options.AnimateSkeleton ? FindAnimatedBones(actor) : null;
+
 			var library = new AnimationLibrary();
 			foreach (BakedAnim baked in actor.Anims.Where(a => a.Ok))
-				library.AddAnimation(baked.Name, BuildAnimation(actor, baked, options));
+				library.AddAnimation(baked.Name, BuildAnimation(actor, baked, options, bonePaths, animatedBones));
 
 			var player = new AnimationPlayer { Name = "AnimationPlayer" };
 			root.AddChild(player);
@@ -72,7 +77,7 @@ namespace UbiArt2Godot
 			return root;
 		}
 
-		static Animation BuildAnimation(BakedActor actor, BakedAnim baked, BuildOptions o)
+		static Animation BuildAnimation(BakedActor actor, BakedAnim baked, BuildOptions o, Dictionary<int, string>? bonePaths, HashSet<int>? animatedBones)
 		{
 			float fps = Math.Max(1f, actor.Options.Fps);
 			var interp = o.LinearInterpolation ? Animation.InterpolationType.Linear : Animation.InterpolationType.Nearest;
@@ -133,7 +138,130 @@ namespace UbiArt2Godot
 				}
 			}
 
+			if (bonePaths != null && animatedBones != null && baked.BoneFrames != null)
+				AddBoneTracks(animation, actor, baked, times, bonePaths, animatedBones, interp);
+
 			return animation;
+		}
+
+		// ---- skeleton
+
+		/// <summary>Skeleton2D with one Bone2D per skeleton bone, nested like the skeleton. Returns each bone's path under the root.</summary>
+		static Dictionary<int, string> AddSkeleton(Node2D root, List<BakedBone> bones)
+		{
+			var skeleton = new Skeleton2D { Name = "Skeleton2D" };
+			root.AddChild(skeleton);
+
+			var nodes = new Bone2D[bones.Count];
+
+			for (int i = 0; i < bones.Count; i++)
+			{
+				BakedBone bone = bones[i];
+				var node = new Bone2D { Name = bone.Name };
+				node.Transform = bone.Rest;
+				node.Rest = bone.Rest;
+
+				// the exact length keeps the editor's bone shapes right; a zero length lets Godot draw it from the child
+				if (bone.Length > 0.001f)
+				{
+					node.SetAutocalculateLengthAndAngle(false);
+					node.SetLength(bone.Length);
+					node.SetBoneAngle(0f);
+				}
+
+				nodes[i] = node;
+			}
+
+			var paths = new Dictionary<int, string>();
+
+			string PathOf(int i)
+			{
+				if (paths.TryGetValue(i, out string? known)) return known;
+				int parent = bones[i].Parent;
+				string path = (parent >= 0 ? PathOf(parent) : "Skeleton2D") + "/" + bones[i].Name;
+				paths[i] = path;
+				return path;
+			}
+
+			for (int i = 0; i < bones.Count; i++)
+			{
+				int parent = bones[i].Parent;
+				if (parent >= 0) nodes[parent].AddChild(nodes[i]); else skeleton.AddChild(nodes[i]);
+				PathOf(i);
+			}
+
+			return paths;
+		}
+
+		static bool SameLocal(Transform2D a, Transform2D b) =>
+			a.Origin.DistanceTo(b.Origin) < 0.01f &&
+			a.X.DistanceTo(b.X) < 1e-4f && a.Y.DistanceTo(b.Y) < 1e-4f;
+
+		/// <summary>Bones that move in at least one animation. They get tracks in all animations, otherwise switching
+		/// animations would keep the last pose of the previous one.</summary>
+		static HashSet<int> FindAnimatedBones(BakedActor actor)
+		{
+			var moving = new HashSet<int>();
+
+			foreach (BakedAnim anim in actor.Anims.Where(a => a.Ok && a.BoneFrames != null))
+				foreach (Transform2D[]? frame in anim.BoneFrames!)
+				{
+					if (frame == null) continue;
+					for (int i = 0; i < frame.Length && i < actor.Skeleton.Count; i++)
+						if (!SameLocal(frame[i], actor.Skeleton[i].Rest)) moving.Add(i);
+				}
+
+			return moving;
+		}
+
+		static void AddBoneTracks(Animation animation, BakedActor actor, BakedAnim baked, float[] times,
+			Dictionary<int, string> bonePaths, HashSet<int> animatedBones, Animation.InterpolationType interp)
+		{
+			Transform2D[]?[] frames = baked.BoneFrames!;
+			int count = times.Length;
+
+			foreach (int bone in animatedBones.OrderBy(i => i))
+			{
+				Transform2D rest = actor.Skeleton[bone].Rest;
+				var pos = new Vector2[count]; var rot = new float[count]; var scl = new Vector2[count]; var skew = new float[count];
+				float previous = 0f;
+
+				for (int i = 0; i < count; i++)
+				{
+					Transform2D t = frames[i] != null && bone < frames[i]!.Length ? frames[i]![bone] : rest;
+					pos[i] = t.Origin;
+					scl[i] = t.Scale;
+					skew[i] = t.Skew;
+
+					// keep the angle continuous so linear interpolation never spins the long way round
+					float r = t.Rotation;
+					if (i > 0)
+					{
+						while (r - previous > Mathf.Pi) r -= Mathf.Tau;
+						while (previous - r > Mathf.Pi) r += Mathf.Tau;
+					}
+					rot[i] = previous = r;
+				}
+
+				string path = bonePaths[bone];
+				AddValueKeys(animation, path + ":position", times, pos, (a, b) => a.DistanceTo(b) < 0.01f, interp, v => Variant.From(v));
+				AddValueKeys(animation, path + ":rotation", times, rot, (a, b) => Math.Abs(a - b) < 1e-4f, interp, v => Variant.From(v));
+				AddValueKeys(animation, path + ":scale", times, scl, (a, b) => a.DistanceTo(b) < 1e-4f, interp, v => Variant.From(v));
+				AddValueKeys(animation, path + ":skew", times, skew, (a, b) => Math.Abs(a - b) < 1e-4f, interp, v => Variant.From(v));
+			}
+		}
+
+		/// <summary>Keys the first and last frame, and every frame where the value changes (plus the one before it).</summary>
+		static void AddValueKeys<T>(Animation animation, string path, float[] times, T[] values, Func<T, T, bool> same,
+			Animation.InterpolationType interp, Func<T, Variant> toVariant)
+		{
+			int track = AddTrack(animation, path, Animation.UpdateMode.Continuous, interp);
+
+			for (int i = 0; i < values.Length; i++)
+			{
+				bool key = i == 0 || i == values.Length - 1 || !same(values[i - 1], values[i]) || !same(values[i], values[i + 1]);
+				if (key) animation.TrackInsertKey(track, times[i], toVariant(values[i]));
+			}
 		}
 
 		static void AddLinearKeys(
@@ -198,6 +326,16 @@ namespace UbiArt2Godot
 
 		// ---- output
 
+		// nested nodes (the Bone2D hierarchy) must be owned by the root as well, or they are left out of the scene
+		static void SetOwnerRecursive(Node node, Node owner)
+		{
+			foreach (Node child in node.GetChildren())
+			{
+				child.Owner = owner;
+				SetOwnerRecursive(child, owner);
+			}
+		}
+
 		/// <summary>Writes the scene (.scn binary or .tscn text; textures are embedded), optional atlas PNGs and a report.</summary>
 		public static string Save(BakedActor actor, BuildOptions build, string folder, bool text, bool exportPngs)
 		{
@@ -208,7 +346,7 @@ namespace UbiArt2Godot
 			Node2D root = Build(actor, build);
 
 			// every node must be owned by the root to be packed
-			foreach (Node child in root.GetChildren()) child.Owner = root;
+			SetOwnerRecursive(root, root);
 
 			var packed = new PackedScene();
 			Error error = packed.Pack(root);
@@ -262,7 +400,7 @@ namespace UbiArt2Godot
 			sb.AppendLine("UbiArt2Godot report: " + actor.Name);
 			sb.AppendLine("rules: " + (actor.LegendsRules ? "Rayman Legends" : "Origins / Jungle Run"));
 			sb.AppendLine("fps " + actor.Options.Fps + ", scale " + actor.Options.Scale + ", step " + actor.Options.Step);
-			sb.AppendLine("patches: " + actor.Patches.Count + ", atlases: " + actor.Atlases.Count);
+			sb.AppendLine("patches: " + actor.Patches.Count + ", atlases: " + actor.Atlases.Count + ", bones: " + actor.Skeleton.Count);
 			foreach (string note in actor.Notes) sb.AppendLine("note: " + note);
 			sb.AppendLine();
 
