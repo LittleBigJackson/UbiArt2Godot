@@ -178,6 +178,7 @@ namespace UbiArt2Godot
 
 			legends = options.Rules switch { RulesMode.Legends => true, RulesMode.Origins => false, _ => legends };
 			ActorPoser.LegendsMode = legends;
+			ActorPoser.ZalAlphaDivisor = legends ? 255f : 49f;
 			result.LegendsRules = legends;
 
 			try { result.Skeleton = BuildSkeleton(skeleton, options.Scale); }

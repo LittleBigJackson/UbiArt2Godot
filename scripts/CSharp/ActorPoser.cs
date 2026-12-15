@@ -20,6 +20,14 @@ public sealed class ActorPoser
 	/// Static, so set it before posing an actor of the other game.</summary>
 	public static bool LegendsMode { get => s_legendsMode; set => s_legendsMode = value; }
 
+	/// <summary>ZAL alpha divisor: 255 for Legends, 49 for Origins / Jungle Run (keys bottom out at -49). Same as Main's s_zalAlphaDivisor.</summary>
+	public static float ZalAlphaDivisor = 255.0f;
+
+	/// <summary>Origins only. false (default) = bone positions use the skeleton's own bone lengths, as Main does.
+	/// true = lengths of the first active template that has the bone (ubi-canvas UpdateBoneLength). Pieces whose pack
+	/// has other lengths than the skeleton (chrono: ~2.15x) fly apart when this is on.</summary>
+	public static bool UseActiveBoneLengths = false;
+
 	const bool ZalIsDelta = true;
 	const bool UseCurvedUvs = true;
 	const bool UseSkeletonPoseDirectly = true;
@@ -27,7 +35,7 @@ public sealed class ActorPoser
 	const bool PasIsDelta = true;
 	const bool ShortestArcRotation = false;
 	const bool ApplyBoneAlpha = true;
-	const float HiddenAlphaThreshold = 0.02f;
+	const float HiddenAlphaThreshold = 0.003f;   // same as Main
 
 	AnimSkeleton? _currentSkeleton;
 	Dictionary<uint, int>? _skeletonBoneLookup;
@@ -400,7 +408,7 @@ public sealed class ActorPoser
 				}
 
 				AnimTrackBoneZAL a = animation.BoneZAL[start + legendsKey];
-				local = a.Alpha / 255.0f;
+				local = a.Alpha / ZalAlphaDivisor;
 
 				if (legendsKey < amount - 1)
 				{
@@ -413,7 +421,7 @@ public sealed class ActorPoser
 
 						local = Mathf.Lerp(
 							local,
-							b.Alpha / 255.0f,
+							b.Alpha / ZalAlphaDivisor,
 							Mathf.Clamp(t, 0.0f, 1.0f));
 					}
 				}
@@ -482,7 +490,7 @@ public sealed class ActorPoser
 		_skeletonTransforms = null;
 		_transformCache.Clear();
 
-		if (s_legendsMode || _currentSkeleton == null) return;
+		if (s_legendsMode || !UseActiveBoneLengths || _currentSkeleton == null) return;
 
 		var lengths = new Dictionary<int, float>();
 
@@ -542,6 +550,10 @@ public sealed class ActorPoser
 					skeletonIndex < _currentSkeleton.BonesDyn.Length
 						? _currentSkeleton.BonesDyn[skeletonIndex].Alpha
 						: 1.0f;
+
+				// Origins / Jungle Run skeletons may not carry a usable bind alpha (0); keys can only lower it.
+				if (!s_legendsMode && bindAlpha <= 0.0001f)
+					bindAlpha = 1.0f;
 
 				if (!TrySampleBoneAlpha(
 					_selectedAnimation,
@@ -2100,7 +2112,7 @@ public sealed class ActorPoser
 		{
 			results[index] = BuildBoneTransformFromSkeleton(
 				skeletonBone,
-				s_legendsMode ? boneLength : skeletonBone.BoneLength
+				s_legendsMode || !UseActiveBoneLengths ? boneLength : skeletonBone.BoneLength   // default: the template's own length, as Main
 			);
 
 			calculating[index] = false;
@@ -2372,11 +2384,15 @@ public sealed class ActorPoser
 
 	private static Vector2 GetLegendsUvScale(int width, int height)
 	{
-		// UVs of non-square atlases are normalized to the LONGEST side in both games (Origins' 512x256
-		// logo_demo has v only up to 0.5), so this is not Legends-only.
 		if (width <= 0 || height <= 0)
 			return Vector2.One;
 
+		// Origins / Jungle Run: both axes are normalized by the texture WIDTH (256x512 atlases have v up to 2.0,
+		// 512x256 logo_demo has v up to 0.5), so only v is scaled, by width / height.
+		if (!s_legendsMode)
+			return new Vector2(1.0f, (float)width / height);
+
+		// Legends: normalized to the LONGEST side.
 		float longest = Mathf.Max(width, height);
 
 		return new Vector2(longest / width, longest / height);
