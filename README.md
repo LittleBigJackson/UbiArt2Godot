@@ -39,6 +39,8 @@ Thank you for your patience, understanding, and support. This is only the beginn
 
 ## AI Development Acknowledgment
 **UbiArt2Godot was developed with the assistance of Claude AI.**
-Claude AI was used throughout the development process to help with programming, implementation, and development-related tasks.  This acknowledgment is included to provide transparency regarding the use of AI in the creation of this project.  ## The Bigger Picture  UbiArt2Godot is part of a larger vision to make UbiArt-related development more accessible outside Ubisoft's original development ecosystem. It also serves as a stepping stone toward **UbiMaster Framework**, a separate Godot-based framework inspired by UbiArt's technology and development philosophy. The project isn't simply about extracting assets. It's about opening new possibilities for working with, experimenting with, and potentially building entirely new experiences using the foundations of UbiArt.
+Claude AI was used throughout the development process to help with programming, implementation, and development-related tasks.  This acknowledgment is included to provide transparency regarding the use of AI in the creation of this project.
+## The Bigger Picture
+UbiArt2Godot is part of a larger vision to make UbiArt-related development more accessible outside Ubisoft's original development ecosystem. It also serves as a stepping stone toward **UbiMaster Framework**, a separate Godot-based framework inspired by UbiArt's technology and development philosophy, and is to be used in "Rayman Sunrise". The project isn't simply about extracting assets. It's about opening new possibilities for working with, experimenting with, and potentially building entirely new experiences using the foundations of UbiArt.
 
 - **UbiArt meets Godot. A new way to explore, create, and experiment.**
