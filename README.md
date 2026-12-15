@@ -9,6 +9,7 @@ Originally envisioned alongside **UbiArt Explorer**, this project builds upon th
 - **Animation Support:** Explore the conversion of UbiArt skeletons, animation banks, and animation data.
 - **Scene Compatibility:** Work toward translating UbiArt scenes and their contents into Godot's scene system.
 - **Modding and Experimentation:** Give the Rayman and UbiArt modding communities new opportunities to experiment with their assets.
+
 UbiArt2Godot uses the following libraries:
 - **BinarySerializer** — A C# library for reading and writing binary data.
 - **BinarySerializer.UbiArt** — An extension library providing serialization support for UbiArt formats, including formats used by games such as Rayman Origins and Rayman Legends.
