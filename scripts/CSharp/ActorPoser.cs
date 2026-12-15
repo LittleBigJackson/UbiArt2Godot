@@ -37,6 +37,12 @@ public sealed class ActorPoser
 	AnimTrack? _selectedAnimation;
 	float _animationPlaybackFrame;
 
+	// Origins / Jungle Run: one bone length per skeleton bone, taken from the templates active in the current
+	// BML entry (bone length * template SizeMultiplier), as ubi-canvas' UpdateBoneLength does. Without it the
+	// joints are placed with the skeleton's rest lengths while the patches are scaled with the template's, so
+	// parts whose pack has other bone lengths (death sets...) come out stretched.
+	Dictionary<int, float>? _boneLengthOverride;
+
 	readonly Dictionary<AnimTemplate, (Dictionary<uint, int> Lookup, BoneTransform[] Transforms)> _transformCache = new();
 	readonly HashSet<string> _warnedOnce = new();
 	readonly Dictionary<uint, AnimPatchBank> _previewBanksById = new();
@@ -148,6 +154,7 @@ public sealed class ActorPoser
 		_animationPlaybackFrame = frame;
 		_transformCache.Clear();
 		_skeletonTransforms = null;
+		_boneLengthOverride = null;
 
 		return CollectCharacterDraws(_selectedAnimation, frame, out _);
 	}
@@ -423,6 +430,33 @@ public sealed class ActorPoser
 		return true;
 	}
 
+	// Origins: gives every skeleton bone the length of the first active template that has it (ubi-canvas
+	// UnityAnimation.UpdateBoneLength). Must run after the BML entry is resolved and before any bone is posed.
+	void ApplyActiveBoneLengths(List<(AnimPatchBank Bank, int Index, uint BankId, uint TemplateId)> active)
+	{
+		_boneLengthOverride = null;
+		_skeletonTransforms = null;
+		_transformCache.Clear();
+
+		if (s_legendsMode || _currentSkeleton == null) return;
+
+		var lengths = new Dictionary<int, float>();
+
+		foreach (var item in active)
+		{
+			AnimTemplate template = item.Bank.Templates[item.Index];
+			int count = Math.Min(template.Bones.Length, template.BonesDyn.Length);
+
+			for (int j = 0; j < count; j++)
+			{
+				if (TryFindSkeletonIndex(template.Bones[j], out int skeletonIndex, out _) && !lengths.ContainsKey(skeletonIndex))
+					lengths[skeletonIndex] = template.BonesDyn[j].BoneLength * template.SizeMultiplier;
+			}
+		}
+
+		_boneLengthOverride = lengths;
+	}
+
 	// A patch is visible if ANY of its bones is visible.
 	private float ComputePatchAlpha(
 		AnimPatch patch,
@@ -689,6 +723,12 @@ public sealed class ActorPoser
 	// Union of the character's bounds over the whole animation, so the fit
 	private AnimPatchBank? FindBankByTemplateKey(uint templateKey)
 	{
+		foreach (AnimPatchBank candidate in BanksByName.Values)
+		{
+			if (Array.IndexOf(candidate.TemplateKeys.Keys, templateKey) >= 0)
+				return candidate;
+		}
+
 		foreach (AnimPatchBank candidate in _previewBanksById.Values)
 		{
 			if (Array.IndexOf(candidate.TemplateKeys.Keys, templateKey) >= 0)
@@ -726,6 +766,7 @@ public sealed class ActorPoser
 			throw new Exception("The animation has no BML entries.");
 
 		List<PatchDraw> surfaces = new();
+		var resolved = new List<(AnimPatchBank Bank, int Index, uint BankId, uint TemplateId)>();
 		HashSet<(AnimPatchBank Bank, int Template)> drawnTemplates = new();
 		int builtParts = 0;
 
@@ -768,9 +809,11 @@ public sealed class ActorPoser
 				if (mappingMissing)
 				{
 					// Only one PBK loaded: it can only be that one.
-					if (_loadedBanks.Count == 1)
+					List<AnimPatchBank> distinctBanks = (BanksByName.Count > 0 ? BanksByName.Values : _loadedBanks.Values).Distinct().ToList();
+
+					if (distinctBanks.Count == 1)
 					{
-						bank = _loadedBanks.Values.First();
+						bank = distinctBanks[0];
 
 						ReportOnce(
 							"[banks] texture key 0x" +
@@ -881,6 +924,17 @@ public sealed class ActorPoser
 			if (!drawnTemplates.Add((bank, templateIndex)))
 				continue;
 
+			resolved.Add((bank, templateIndex, entry.TextureBankId, entry.TemplateId));
+		}
+
+		// bone lengths depend on which templates are active, so they are settled before anything is posed
+		ApplyActiveBoneLengths(resolved);
+
+		foreach (var item in resolved)
+		{
+			AnimPatchBank bank = item.Bank;
+			int templateIndex = item.Index;
+
 			Log(
 				"Resolved template index: ", templateIndex,
 				" | PBK bank: 0x",
@@ -898,7 +952,7 @@ public sealed class ActorPoser
 					_previewBanksById,
 					_previewTexturesByBankId,
 					surfaces,
-					entry.TextureBankId
+					item.BankId
 				);
 			}
 			catch (Exception templateException)
@@ -906,7 +960,7 @@ public sealed class ActorPoser
 				// Drop only this part; keep building the rest.
 				WarnOnce(
 					"Skipped template " + templateIndex + " (0x" +
-					entry.TemplateId.ToString("X8") + "): " +
+					item.TemplateId.ToString("X8") + "): " +
 					templateException.Message);
 			}
 
@@ -1804,7 +1858,9 @@ public sealed class ActorPoser
 				pos,
 				angle,
 				scale,
-				dyn.BoneLength
+				_boneLengthOverride != null && _boneLengthOverride.TryGetValue(i, out float activeLength)
+					? activeLength
+					: dyn.BoneLength
 			);
 
 			visiting[i] = false;
@@ -2000,7 +2056,7 @@ public sealed class ActorPoser
 		{
 			results[index] = BuildBoneTransformFromSkeleton(
 				skeletonBone,
-				boneLength
+				s_legendsMode ? boneLength : skeletonBone.BoneLength
 			);
 
 			calculating[index] = false;

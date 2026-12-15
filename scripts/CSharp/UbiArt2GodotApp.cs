@@ -190,7 +190,7 @@ public partial class UbiArt2GodotApp : Control
 
 		var bar = new HBoxContainer();
 		_previewAnim = new OptionButton { CustomMinimumSize = new Vector2(200, 0) };
-		_previewAnim.ItemSelected += i => PlayPreview(_previewAnim.GetItemText((int)i));
+		_previewAnim.ItemSelected += i => { PlayPreview(_previewAnim.GetItemText((int)i)); FitCamera(); };
 		_playButton = Btn("Pause", TogglePlay);
 		_speed = Spin(0.05, 4, 0.05, 1);
 		_speed.ValueChanged += v => ApplySpeed();
@@ -539,15 +539,17 @@ public partial class UbiArt2GodotApp : Control
 		if (_baked == null || _baked.Patches.Count == 0) { _camera.Position = Vector2.Zero; _camera.Zoom = Vector2.One; return; }
 
 		Rect2? bounds = null;
-		BakedAnim? anim = _baked.Anims.FirstOrDefault(a => a.Ok);
+		// fit the animation being shown (every frame of it), not the first one that baked
+		string shown = _player != null && IsInstanceValid(_player) ? _player.CurrentAnimation.ToString() : "";
+		BakedAnim? anim = _baked.Anims.FirstOrDefault(a => a.Ok && a.Name == shown) ?? _baked.Anims.FirstOrDefault(a => a.Ok);
 		if (anim != null)
 			foreach (PatchSample?[] series in anim.Series.Values)
-			{
-				PatchSample? sample = series.FirstOrDefault(s => s != null);
-				if (sample == null) continue;
-				foreach (Vector2 p in sample.Pos)
-					bounds = bounds == null ? new Rect2(p, Vector2.Zero) : bounds.Value.Expand(p);
-			}
+				foreach (PatchSample? sample in series)
+				{
+					if (sample == null) continue;
+					foreach (Vector2 p in sample.Pos)
+						bounds = bounds == null ? new Rect2(p, Vector2.Zero) : bounds.Value.Expand(p);
+				}
 
 		if (bounds == null) return;
 

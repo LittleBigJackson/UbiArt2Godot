@@ -13,7 +13,7 @@ config_version=5
 config/name="UbiArt2Godot"
 run/main_scene="res://scenes/UbiArt2Godot.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
-config/icon="uid://sywau8oql45"
+config/icon="uid://ckl7rvvw88x12"
 
 [display]
 
