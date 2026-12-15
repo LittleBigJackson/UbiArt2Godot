@@ -1,0 +1,11 @@
+UbiArt2Godot report: logo
+rules: Origins / Jungle Run
+fps 60, scale 64, step 1
+patches: 186, atlases: 5
+
+log_apparition: 34 frames, 23 patches
+log_apparition_ru: 34 frames, 23 patches
+log_normal_to_swarming: 71 frames, 175 patches
+log_normal_to_swarming_ru: 71 frames, 175 patches
+log_swarming: 120 frames, 175 patches
+log_swarming_ru: 120 frames, 175 patches

@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://bfmuu4gq5fjog"]
+
+[ext_resource type="Script" uid="uid://cfo4prtl0u3ab" path="res://scripts/CSharp/UbiArt2GodotApp.cs" id="1"]
+
+[node name="UbiArt2Godot" type="Control" unique_id=358573427]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")

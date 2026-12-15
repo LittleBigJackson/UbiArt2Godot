@@ -1,0 +1,9 @@
+UbiArt2Godot report: lum
+rules: Origins / Jungle Run
+fps 60, scale 64, step 1
+patches: 45, atlases: 2
+
+red_picked: 90 frames, 17 patches
+red_stand: 76 frames, 40 patches
+yellow_picked: 90 frames, 17 patches
+yellow_stand: 60 frames, 10 patches
