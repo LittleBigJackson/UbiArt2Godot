@@ -12,17 +12,31 @@ Originally envisioned alongside **UbiArt Explorer**, this project builds upon th
 UbiArt2Godot uses the following libraries:
 - **BinarySerializer** — A C# library for reading and writing binary data.
 - **BinarySerializer.UbiArt** — An extension library providing serialization support for UbiArt formats, including formats used by games such as Rayman Origins and Rayman Legends.
-- ### Original Library Credits  Special thanks to **RayCarrot (@RayCarrot)** for creating the original BinarySerializer libraries.  Please check out and support the original projects:
+
+- # Original Library Credits  Special thanks to **RayCarrot (@RayCarrot)** for creating the original BinarySerializer libraries.  Please check out and support the original projects:
 - [BinarySerializer](https://github.com/BinarySerializer/BinarySerializer)
 - [BinarySerializer.UbiArt](https://github.com/BinarySerializer/BinarySerializer.UbiArt) - [RayCarrot on GitHub](https://github.com/RayCarrot)
 These libraries provide an important foundation for reading and processing UbiArt's internal asset formats.
+
 ## UbiArt Explorer
 UbiArt2Godot is accompanied by **UbiArt Explorer**, a companion application designed to inspect, browse, and experiment with UbiArt assets.
 While UbiArt2Godot focuses on bringing UbiArt content into Godot, UbiArt Explorer focuses on making those assets easier to examine and understand.
 Together, the two projects provide different approaches to exploring the UbiArt ecosystem.
+
+## Supported Games
+As of now, UbiArt2Godot only supports
+- Rayman Origins
+- Rayman Jungle Run
+- Rayman Fiesta Run (likely)
+- Rayman Legends
+More games will come in the near future.
+
 ## Development Status & Disclaimer
 **Please keep in mind that both UbiArt2Godot and UbiArt Explorer are still in their early stages of development.** As these projects are being released to the public for the first time, you may encounter bugs, unexpected behavior, incomplete features, or compatibility issues when working with certain UbiArt assets.  This is completely expected at this stage!  Both projects are actively being developed, and updates, improvements, bug fixes, and additional features will be introduced over time.  Feedback, suggestions, and bug reports are always appreciated, as they help identify issues and make both projects better.
 Thank you for your patience, understanding, and support. This is only the beginning!
+
 ## AI Development Acknowledgment
 **UbiArt2Godot was developed with the assistance of Claude AI.**
-Claude AI was used throughout the development process to help with programming, implementation, and development-related tasks.  This acknowledgment is included to provide transparency regarding the use of AI in the creation of this project.  ## The Bigger Picture  UbiArt2Godot is part of a larger vision to make UbiArt-related development more accessible outside Ubisoft's original development ecosystem. It also serves as a stepping stone toward **UbiMaster Framework**, a separate Godot-based framework inspired by UbiArt's technology and development philosophy. The project isn't simply about extracting assets. It's about opening new possibilities for working with, experimenting with, and potentially building entirely new experiences using the foundations of UbiArt.  ---  **UbiArt meets Godot. A new way to explore, create, and experiment.**
+Claude AI was used throughout the development process to help with programming, implementation, and development-related tasks.  This acknowledgment is included to provide transparency regarding the use of AI in the creation of this project.  ## The Bigger Picture  UbiArt2Godot is part of a larger vision to make UbiArt-related development more accessible outside Ubisoft's original development ecosystem. It also serves as a stepping stone toward **UbiMaster Framework**, a separate Godot-based framework inspired by UbiArt's technology and development philosophy. The project isn't simply about extracting assets. It's about opening new possibilities for working with, experimenting with, and potentially building entirely new experiences using the foundations of UbiArt.
+
+- **UbiArt meets Godot. A new way to explore, create, and experiment.**
