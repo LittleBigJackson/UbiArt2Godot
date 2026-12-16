@@ -31,7 +31,7 @@ Together, the two projects provide different approaches to exploring the UbiArt 
 
 ## Supported Games
 As of now, UbiArt2Godot only supports
-- Rayman Origins
+- Rayman Origins (Has some bugs)
 - Rayman Jungle Run
 - Rayman Fiesta Run (likely)
 - Rayman Legends
