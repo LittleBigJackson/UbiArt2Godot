@@ -8,8 +8,8 @@ Originally envisioned alongside [UbiArt Explorer](https://github.com/LittleBigJa
 - **Structure Preservation:** Retain important relationships, hierarchies, and properties from the original UbiArt data.
 - **Godot Integration:** Make converted assets usable within Godot projects and scenes.
 - **Animation Support:** Explore the conversion of UbiArt skeletons, animation banks, and animation data.
-- **Scene Compatibility:** Work toward translating UbiArt scenes and their contents into Godot's scene system.
-- **Modding and Experimentation:** Give the Rayman and UbiArt modding communities new opportunities to experiment with their assets.
+- **Scene Compatibility [COMING SOON]:** Work toward translating UbiArt scenes and their contents into Godot's scene system.
+- **Modding and Experimentation [MAYBE COMING SOON]:** Give the Rayman and UbiArt modding communities new opportunities to experiment with their assets.
 
 ## Current State
 As of now, Only characters (in terms of anm.ckd, pbk.ckd, sprites, and skl.ckd) are only supported. Scene support will happen in the near future.
