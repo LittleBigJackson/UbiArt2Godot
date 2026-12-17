@@ -1,4 +1,3 @@
-# !(UbiArt2Godot Logo.svg)
 # UbiArt2Godot
 UbiArt2Godot is a project dedicated to bridging Ubisoft's UbiArt Framework and the Godot Engine through asset inspection, conversion, and compatibility tools.
 The project's primary goal is to translate UbiArt assets and data into formats that can be understood and utilized by Godot, making it easier for developers, modders, and enthusiasts to explore UbiArt content and experiment with it in a modern, open-source game engine. From textures and materials to skeletons, animations, objects, and eventually complete scenes, UbiArt2Godot aims to make transferring UbiArt content into Godot as accessible and seamless as possible while preserving the original asset structures and relationships wherever possible.
