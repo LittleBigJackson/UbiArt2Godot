@@ -5,7 +5,7 @@ The project's primary goal is to translate UbiArt assets and data into formats t
 Originally envisioned alongside [UbiArt Explorer](https://github.com/LittleBigJackson/ubiart-explorer), this project builds upon the research and experimentation involved in understanding UbiArt's internal asset formats and translating that knowledge into practical conversion technology.
 
 Video Showcase Here:
-[Video Showcase](https://www.youtube.com/watch?v=liSD2jH4Pb8)
+[![Video Showcase](https://img.youtube.com/vi/liSD2jH4Pb8/default.jpg)](https://www.youtube.com/watch?v=liSD2jH4Pb8)
 
 ## Core Goals
 - **Asset Conversion:** Convert UbiArt assets and data into Godot-compatible resources.
