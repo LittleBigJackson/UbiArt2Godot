@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://c567uopvf55rj"]
+
+[ext_resource type="PackedScene" uid="uid://b3m4266wxyf55" path="res://examples/other examples/origins-logo/logo without demo text lol.scn" id="1_k03g0"]
+[ext_resource type="PackedScene" uid="uid://bqckuis1kj7of" path="res://examples/other examples/legends-logo/logo without demo text lmao.tscn" id="2_mvr8y"]
+
+[node name="Node2D" type="Node2D" unique_id=574015680]
+
+[node name="logo_V2" parent="." unique_id=595243794 instance=ExtResource("1_k03g0")]
+position = Vector2(-81, 5)
+
+[node name="legends-logo" parent="." unique_id=841475344 instance=ExtResource("2_mvr8y")]
+position = Vector2(49, -85)
+scale = Vector2(2, 2)

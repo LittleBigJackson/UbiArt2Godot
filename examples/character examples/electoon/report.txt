@@ -1,0 +1,20 @@
+UbiArt2Godot report: electoon
+rules: Origins / Jungle Run
+fps 60, scale 64, step 1
+patches: 24, atlases: 1, bones: 9
+
+jump_antic: 12 frames, 8 patches
+jump_cartwheel: 172 frames, 8 patches
+jump_reception_01: 12 frames, 12 patches
+jump_reception_02: 12 frames, 13 patches
+jump_reception_03: 12 frames, 13 patches
+jump_stand: 160 frames, 8 patches
+run_01: 60 frames, 11 patches
+stand_01: 45 frames, 8 patches
+stand_02: 90 frames, 8 patches
+stand_03: 45 frames, 8 patches
+stand_04: 46 frames, 11 patches
+stand_05: 118 frames, 11 patches
+stand_06: 44 frames, 11 patches
+yeah_01: 51 frames, 16 patches
+yeah_02: 53 frames, 12 patches

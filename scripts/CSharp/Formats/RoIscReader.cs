@@ -22,6 +22,7 @@ namespace UbiArtExplorer.Scenes
 		public string Name = "";            // USERFRIENDLY, e.g. "p_camforward@1350997912199"
 		public string TemplatePath = "";    // actors: "pasta/.../x.act"
 		public string ConfigPath = "";      // friezes: "pasta/.../x.fcg"
+		public string SubScenePath = "";    // sub-scene actors: the external scene, "world/.../x.isc" ("" = none)
 		public float X, Y, Z, ScaleX = 1f, ScaleY = 1f, Angle;
 		public float AabbMinX, AabbMinY, AabbMaxX, AabbMaxY;
 		public List<RoFriezePoint> Points = new();   // friezes only
@@ -156,6 +157,23 @@ namespace UbiArtExplorer.Scenes
 
 				r.TemplatePath = ReadPath(d, ref p);
 				if (!r.TemplatePath.EndsWith(".act", StringComparison.OrdinalIgnoreCase)) return null;
+
+				// A sub-scene actor names the scene it stands for as a second Path a few words further on (12 bytes after the
+				// template on ju_a5_swingingcaves, all 5 sub-scenes). The scene itself is another file, not embedded.
+				if (r.Type == RoObject.Kind.SubScene)
+				{
+					for (int skip = 0; skip <= 64; skip += 4)
+					{
+						try
+						{
+							int q = p + skip;
+							string scene = ReadPath(d, ref q);
+							if (scene.EndsWith(".isc", StringComparison.OrdinalIgnoreCase)) { r.SubScenePath = scene; break; }
+						}
+						catch (Exception) { }
+					}
+				}
+
 				return r;
 			}
 			catch (Exception) { return null; }
@@ -238,9 +256,26 @@ namespace UbiArtExplorer.Scenes
 			// root scene
 			int rootMarker = -1;
 			for (int p = 0; p + 8 <= Math.Min(d.Length, objs[0].Offset); p++) if (U(d, p) == Marker) { rootMarker = p; break; }
-			if (rootMarker < 0) return false;
 
-			uint rf = U(d, rootMarker + 4);
+			uint rf;
+
+			if (rootMarker >= 0)
+			{
+				rf = U(d, rootMarker + 4);
+			}
+			else
+			{
+				// Origins scenes (checked on ju_a5_swingingcaves) have no scene marker before the root: the frieze count
+				// is the word right before the first object, and the root's own friezes are the objects up to the first actor.
+				// Jungle Run scenes do carry the marker (change_direction).
+				int lead = 0;
+				while (lead < n && objs[lead].Type == RoObject.Kind.Frieze) lead++;
+
+				if (objs[0].Offset < 4) return false;
+				rf = lead == 0 ? 0u : U(d, objs[0].Offset - 4);
+				if (rf != (uint)lead) return false;
+			}
+
 			if (rf > (uint)n) return false;
 			int rootFriezes = (int)rf;
 			for (int k = 0; k < rootFriezes; k++) if (objs[k].Type != RoObject.Kind.Frieze) return false;
@@ -320,6 +355,12 @@ namespace UbiArtExplorer.Scenes
 
 		// ------------------------------------------------------------------ adapter to the Legends scene model
 
+		// SceneActor has no field for the external scene a sub-scene actor names, so it is kept here, keyed by the actor.
+		static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SceneActor, string> SubScenePaths = new();
+
+		/// <summary>The external .isc a sub-scene actor stands for ("" = none).</summary>
+		public static string SceneFileOf(SceneActor actor) => SubScenePaths.TryGetValue(actor, out string? path) ? path : "";
+
 		/// <summary>Reads an Origins / Jungle Run scene into the same SceneData the viewer already shows.</summary>
 		public static SceneData ReadScene(byte[] d)
 		{
@@ -337,13 +378,15 @@ namespace UbiArtExplorer.Scenes
 				var o = objs[i];
 				if (o.Type == RoObject.Kind.Frieze) continue;
 				actorIndex[i] = scene.Actors.Count;
-				scene.Actors.Add(new SceneActor
+				var actor = new SceneActor
 				{
 					Name = o.Name, TemplatePath = o.TemplatePath, IsSubScene = o.Type == RoObject.Kind.SubScene,
 					X = o.X, Y = o.Y, Z = o.Z, ScaleX = o.ScaleX, ScaleY = o.ScaleY, Angle = o.Angle, Offset = o.Offset,
 					Parent = o.Parent >= 0 ? actorIndex[o.Parent] : -1,
 					WorldX = o.WorldX, WorldY = o.WorldY, WorldZ = o.WorldZ, WorldScaleX = o.WorldScaleX, WorldScaleY = o.WorldScaleY, WorldAngle = o.WorldAngle
-				});
+				};
+				if (o.SubScenePath.Length > 0) SubScenePaths.AddOrUpdate(actor, o.SubScenePath);
+				scene.Actors.Add(actor);
 			}
 
 			for (int i = 0; i < objs.Count; i++)
@@ -391,21 +434,35 @@ namespace UbiArtExplorer.Scenes
 		}
 
 		/// <summary>
-		/// Reads the two size floats of a sky-style Origins .fcg: they follow the constants 0.75 and pi/4 (3F400000 3F490FDB),
-		/// then one factor, then A and B. Seen: clouds 50 / 100, cloud background 100 / 400, skyback 10 / 10. Assumed
-		/// (not confirmed): A = strip height in world units, B = length of one texture repeat. Returns false when the
-		/// marker is absent or the values look wrong.
+		/// Reads the two size floats of an Origins .fcg: they follow the constant 0.75 (3F400000), then an angle, then one
+		/// factor, then A and B. The angle is pi/4 in the sky configs (clouds 50 / 100, cloud background 100 / 400, skyback
+		/// 10 / 10) but other values elsewhere: ld_ground_1m_col_00m50 has 63.4 degrees (3F8DB438), factor 1.4142, A = 1,
+		/// B = 5, and A matches the "1m" in its name. Assumed (not confirmed): A = strip height in world units,
+		/// B = length of one texture repeat. Returns false when the marker is absent or the values look wrong.
 		/// </summary>
 		public static bool TryReadConfigSize(byte[] fcg, out float height, out float length)
 		{
 			height = length = 0f;
-			ReadOnlySpan<byte> key = new byte[] { 0x3F, 0x40, 0x00, 0x00, 0x3F, 0x49, 0x0F, 0xDB };
-			int i = ((ReadOnlySpan<byte>)fcg).IndexOf(key);
-			if (i < 0 || i + 20 > fcg.Length) return false;
-			float a = F(fcg, i + 12), b = F(fcg, i + 16);
-			if (float.IsNaN(a) || float.IsNaN(b) || a < 0.1f || b < 0.1f || a > 5000f || b > 5000f) return false;
-			height = a; length = b;
-			return true;
+
+			// the sky marker (0.75, pi/4) first, exactly as before, then any plausible angle
+			for (int pass = 0; pass < 2; pass++)
+			{
+				for (int i = 0; i + 20 <= fcg.Length; i++)
+				{
+					if (U(fcg, i) != 0x3F400000u) continue;
+
+					float angle = F(fcg, i + 4);
+					if (pass == 0 ? U(fcg, i + 4) != 0x3F490FDBu : !(angle > 0.05f && angle < 1.6f)) continue;
+
+					float a = F(fcg, i + 12), b = F(fcg, i + 16);
+					if (float.IsNaN(a) || float.IsNaN(b) || a < 0.1f || b < 0.1f || a > 5000f || b > 5000f) continue;
+
+					height = a; length = b;
+					return true;
+				}
+			}
+
+			return false;
 		}
 
 		// The loop flag marks most ground fills, but not all: friezeTest/ground_base.fcg (4 points, flag 0) is a filled

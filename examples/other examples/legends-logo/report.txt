@@ -1,0 +1,9 @@
+UbiArt2Godot report: legends-logo
+rules: Rayman Legends
+fps 60, scale 64, step 1
+patches: 61, atlases: 1, bones: 58
+
+appear: 309 frames, 61 patches
+    [banks] texture key 0xA8B69A4B is not in the ANM mapping; using the only loaded PBK.
+stand: 119 frames, 58 patches
+    [banks] texture key 0xA8B69A4B is not in the ANM mapping; using the only loaded PBK.

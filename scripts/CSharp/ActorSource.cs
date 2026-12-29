@@ -228,7 +228,7 @@ namespace UbiArt2Godot
 			int dot = n.IndexOf('.');
 			if (dot > 0) n = n[..dot];
 
-			foreach (string suffix in new[] { "_pbk", "_skl", "_anm", "_tpl", "_tga", "_png", "_dds" })
+			foreach (string suffix in new[] { "_pbk", "_skl", "_anm", "_tpl", "_tga", "_png", "_dds", "_isc", "_frz", "_fcg", "_tsc" })
 				if (n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) { n = n[..^suffix.Length]; break; }
 
 			return n;

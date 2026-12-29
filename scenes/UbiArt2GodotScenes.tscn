@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://btpluwfx32vmd"]
+
+[ext_resource type="Script" uid="uid://da7uvxahyjasp" path="res://scripts/CSharp/SceneConverterApp.cs" id="1"]
+
+[node name="UbiArt2GodotScenes" type="Control" unique_id=1807662519]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")

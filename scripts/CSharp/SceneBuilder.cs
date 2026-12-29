@@ -14,6 +14,9 @@ namespace UbiArt2Godot
 		public float PositionEpsilon = 0.01f;  // pixels; vertex changes below this are not keyed
 		public bool ExportSkeleton = true;     // add a Skeleton2D with one Bone2D per skeleton bone
 		public bool AnimateSkeleton = true;    // key the bones in every animation (the polygons are not skinned to them)
+		// For actors placed in a level: no z_index per patch, only tree order (back to front), so the whole actor sits at
+		// one depth and friezes cannot slip between its parts. Depth swaps during an animation are not kept.
+		public bool FlatDepth = false;
 	}
 
 	/// <summary>
@@ -25,15 +28,34 @@ namespace UbiArt2Godot
 	{
 		const int Grid = 6;
 
+		/// <summary>A copy of a texture that is stored losslessly compressed inside a saved scene, instead of as raw RGBA.</summary>
+		public static Texture2D Compact(Texture2D texture)
+		{
+			Image image = texture.GetImage();
+			if (image.IsCompressed()) image.Decompress();
+
+			// KeepCompressedBuffer must be set first, or a running game drops the data the saver needs
+			var copy = new PortableCompressedTexture2D { KeepCompressedBuffer = true };
+			copy.CreateFromImage(image, PortableCompressedTexture2D.CompressionMode.Lossless);
+			return copy;
+		}
+
 		public static Node2D Build(BakedActor actor, BuildOptions options)
 		{
 			var root = new Node2D { Name = ActorSource.Sanitize(actor.Name) };
 			var nodes = new Dictionary<int, Polygon2D>();
 			var polygons = BuildTriangles();
+			List<Texture2D> atlases = actor.Atlases.Select(a => Compact(a.Texture)).ToList();
 
-			foreach (BakedPatch patch in actor.Patches)
+			// flat depth: tree order is the draw order, taken from the first frame of the default animation
+			IEnumerable<BakedPatch> ordered = actor.Patches;
+			BakedAnim? rest = actor.Anims.FirstOrDefault(a => a.Name == actor.DefaultAnimation && a.Ok);
+			if (options.FlatDepth && rest != null)
+				ordered = actor.Patches.OrderBy(p => rest.Series.TryGetValue(p.Id, out var r) ? r.FirstOrDefault(x => x != null)?.Z ?? p.FirstZ : p.FirstZ);
+
+			foreach (BakedPatch patch in ordered)
 			{
-				Texture2D texture = actor.Atlases[patch.Atlas].Texture;
+				Texture2D texture = atlases[patch.Atlas];
 				Vector2 size = texture.GetSize();
 
 				var node = new Polygon2D
@@ -51,7 +73,7 @@ namespace UbiArt2Godot
 					PatchSample? first = anim.Series.TryGetValue(patch.Id, out var s) ? s.FirstOrDefault(x => x != null) : null;
 					if (first == null) continue;
 					node.Polygon = first.Pos;
-					node.ZIndex = ToZ(first.Z, options);
+					node.ZIndex = options.FlatDepth ? 0 : ToZ(first.Z, options);
 					node.Visible = true;
 					break;
 				}
@@ -111,9 +133,9 @@ namespace UbiArt2Godot
 				if (series == null) continue;   // never drawn in this animation: the hidden key is all it needs
 
 				// z_index: keyed on change only
-				track = AddTrack(animation, node + ":z_index", Animation.UpdateMode.Discrete, Animation.InterpolationType.Nearest);
 				int lastZ = int.MinValue;
-				for (int i = 0; i < times.Length; i++)
+				if (!o.FlatDepth) track = AddTrack(animation, node + ":z_index", Animation.UpdateMode.Discrete, Animation.InterpolationType.Nearest);
+				for (int i = 0; i < times.Length && !o.FlatDepth; i++)
 				{
 					if (series[i] == null) continue;
 					int z = ToZ(series[i]!.Z, o);
@@ -161,13 +183,11 @@ namespace UbiArt2Godot
 				node.Transform = bone.Rest;
 				node.Rest = bone.Rest;
 
-				// the exact length keeps the editor's bone shapes right; a zero length lets Godot draw it from the child
-				if (bone.Length > 0.001f)
-				{
-					node.SetAutocalculateLengthAndAngle(false);
-					node.SetLength(bone.Length);
-					node.SetBoneAngle(0f);
-				}
+				// Always take control of length and angle. With auto-calculate on, a leaf bone (no Bone2D child) makes Godot
+				// warn "No Bone2D children of node ..." when it enters the tree. A zero length is fine for a leaf.
+				node.SetAutocalculateLengthAndAngle(false);
+				node.SetLength(Math.Max(bone.Length, 0f));
+				node.SetBoneAngle(0f);
 
 				nodes[i] = node;
 			}

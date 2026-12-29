@@ -202,13 +202,26 @@ namespace UbiArtExplorer.Scenes
 			if (result.Source.FilePath == null)
 				return result;
 
-			TemplateAssets assets;
+			List<string> skeletons = new(), packs = new(), animations = new(), textures = new(), others = new();
 
 			try
 			{
-				// Templates and frieze configs store paths the same way.
+				// Templates and frieze configs store paths the same way (Legends).
 				byte[] bytes = File.ReadAllBytes(result.Source.FilePath);
-				assets = TPLReader.Read(bytes);
+
+				try
+				{
+					TemplateAssets assets = TPLReader.Read(bytes);
+					skeletons = assets.Skeletons.ToList();
+					packs = assets.Packs.ToList();
+					animations = assets.Animations.ToList();
+					textures = assets.Textures.ToList();
+					others = assets.Other.ToList();
+				}
+				catch (Exception) when (sourceKind == AssetKind.FriezeConfig)
+				{
+					// an Origins / Jungle Run config is not laid out like a Legends one: the scan below still finds its textures
+				}
 
 				// Origins / Jungle Run frieze configs store texture names as UTF-16 big-endian strings
 				// (u32 character count, then 2 bytes per character), not as Path structures, so TPLReader misses them.
@@ -217,7 +230,7 @@ namespace UbiArtExplorer.Scenes
 					foreach (string wide in WideStrings(bytes))
 					{
 						bool tex = wide.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || wide.EndsWith(".tga", StringComparison.OrdinalIgnoreCase);
-						if (tex && !assets.Textures.Contains(wide, StringComparer.OrdinalIgnoreCase)) assets.Textures.Add(wide);
+						if (tex && !textures.Contains(wide, StringComparer.OrdinalIgnoreCase)) textures.Add(wide);
 					}
 				}
 			}
@@ -238,12 +251,12 @@ namespace UbiArtExplorer.Scenes
 				}
 			}
 
-			Add(AssetKind.Skeleton, assets.Skeletons);
-			Add(AssetKind.Pack, assets.Packs);
-			Add(AssetKind.Animation, assets.Animations);
-			Add(AssetKind.Texture, assets.Textures);
+			Add(AssetKind.Skeleton, skeletons);
+			Add(AssetKind.Pack, packs);
+			Add(AssetKind.Animation, animations);
+			Add(AssetKind.Texture, textures);
 
-			foreach (string path in assets.Other)
+			foreach (string path in others)
 			{
 				if (!seen.Add(path))
 					continue;
@@ -260,7 +273,7 @@ namespace UbiArtExplorer.Scenes
 			// .act -> follow the template it wraps (the first .tpl it lists that is not an fx / trail helper).
 			if (depth < 2 && ubiPath.EndsWith(".act", StringComparison.OrdinalIgnoreCase))
 			{
-				string? wrapped = assets.Other
+				string? wrapped = others
 					.Where(p => p.EndsWith(".tpl", StringComparison.OrdinalIgnoreCase))
 					.OrderBy(p => p.Contains("/fx/", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
 					.FirstOrDefault();
@@ -281,7 +294,7 @@ namespace UbiArtExplorer.Scenes
 			}
 
 			// Pack texture pages (name_0.tga, name_1.tga, ...) are not always listed.
-			foreach (string pack in assets.Packs)
+			foreach (string pack in packs)
 			{
 				string folder = pack.Substring(0, pack.LastIndexOf('/') + 1);
 				string file = pack.Substring(pack.LastIndexOf('/') + 1);

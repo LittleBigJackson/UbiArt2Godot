@@ -326,10 +326,10 @@ namespace UbiArtExplorer.Scenes
 		{
 			for (int i = 0; i < n; i++)
 			{
+				// any printable ASCII: instance names such as "fog -3" or a config path used as the name hold spaces and '/'.
+				// Checked on ju_rl_1_castle_am: no frieze that had a header before changes, 8 headerless ones are found.
 				byte c = d[p + i];
-				bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-						  c == '_' || c == '@' || c == '-' || c == '.';
-				if (!ok) return false;
+				if (c < 32 || c > 126) return false;
 			}
 			return true;
 		}

@@ -34,7 +34,7 @@ public partial class UbiArt2GodotApp : Control
 	LineEdit _outEdit = null!, _nameEdit = null!;
 	SpinBox _fps = null!, _scale = null!, _zScale = null!, _step = null!;
 	OptionButton _format = null!, _rules = null!;
-	CheckBox _linear = null!, _pngs = null!, _skeleton = null!, _animBones = null!;
+	CheckBox _linear = null!, _pngs = null!, _skeleton = null!, _animBones = null!, _activeLengths = null!;
 
 	// ---- preview
 	SubViewportContainer _viewportBox = null!;
@@ -100,6 +100,9 @@ public partial class UbiArt2GodotApp : Control
 		var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		column.AddThemeConstantOverride("separation", 10);
 		scroll.AddChild(column);
+
+		column.AddChild(Btn("Scene converter >", () => GetTree().ChangeSceneToFile("res://scenes/UbiArt2GodotScenes.tscn")));
+		column.AddChild(Btn("Frieze converter >", () => GetTree().ChangeSceneToFile("res://scenes/UbiArt2GodotFriezes.tscn")));
 
 		_chooseButton = Btn("Choose folder...", ChooseFolder);
 		_chooseButton.CustomMinimumSize = new Vector2(0, 44);
@@ -174,6 +177,9 @@ public partial class UbiArt2GodotApp : Control
 		_pngs = new CheckBox { Text = "Also export atlas PNGs", ButtonPressed = true };
 		_skeleton = new CheckBox { Text = "Add skeleton (Skeleton2D + Bone2D)", ButtonPressed = true };
 		_animBones = new CheckBox { Text = "Animate the bones", ButtonPressed = true };
+		_activeLengths = new CheckBox { Text = "Origins: use active bone lengths", ButtonPressed = true,
+			TooltipText = "Fixes stretched limbs when a pack has other bone lengths than the skeleton. Untick if parts fly apart." };
+		_advanced.AddChild(_activeLengths);
 		_advanced.AddChild(_linear);
 		_advanced.AddChild(_pngs);
 		_advanced.AddChild(_skeleton);
@@ -402,7 +408,8 @@ public partial class UbiArt2GodotApp : Control
 		Fps = (float)_fps.Value,
 		Scale = (float)_scale.Value,
 		Step = (int)_step.Value,
-		Rules = (RulesMode)_rules.Selected
+		Rules = (RulesMode)_rules.Selected,
+		ActiveBoneLengths = _activeLengths.ButtonPressed
 	};
 
 	BuildOptions ReadBuildOptions() => new()

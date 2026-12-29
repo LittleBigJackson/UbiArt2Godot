@@ -1,0 +1,10 @@
+UbiArt2Godot scene report: main-gallery
+source: C:/Users/jrodr/OneDrive/Documents/Rayman Legends/allFiles_PC/cache/itf_cooked/pc/demo/demoretail/home/home_demoretail.isc.ckd
+layout: Rayman Legends
+actors: 54 (4 sub-scenes), hierarchy rebuilt
+friezes: 55, with a mesh: 54, with a texture: 54
+frieze depth: -8.08 .. 7.09 (48 distinct), z x100
+scale 64 px/unit, z x100
+outlines off, collision LevelDesign, z sort frieze origin, filter linear, vertex colours on
+
+invisibleground_woodhome [LevelDesign]: no texture found for world/common/ldfrieze/schematic_ground/invisibleground_woodhome.fcg

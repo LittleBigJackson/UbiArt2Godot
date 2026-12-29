@@ -19,6 +19,10 @@ namespace UbiArt2Godot
 		public float Scale = 64f;        // pixels per UbiArt unit
 		public int Step = 1;             // sample every Nth ANM frame
 		public RulesMode Rules = RulesMode.Auto;
+		// Origins / Jungle Run: place joints with the bone lengths of the templates active in each BML entry
+		// (ubi-canvas UpdateBoneLength). Fixes stretched limbs / face strokes when a pack has other bone lengths
+		// than the skeleton (Livingstone). Turn it off if parts fly apart (Chrono).
+		public bool ActiveBoneLengths = true;
 	}
 
 	/// <summary>One patch (a 6x6 Bezier grid) of one animation frame, already in Godot 2D space.</summary>
@@ -179,6 +183,7 @@ namespace UbiArt2Godot
 			legends = options.Rules switch { RulesMode.Legends => true, RulesMode.Origins => false, _ => legends };
 			ActorPoser.LegendsMode = legends;
 			ActorPoser.ZalAlphaDivisor = legends ? 255f : 49f;
+			ActorPoser.UseActiveBoneLengths = options.ActiveBoneLengths;
 			result.LegendsRules = legends;
 
 			try { result.Skeleton = BuildSkeleton(skeleton, options.Scale); }
