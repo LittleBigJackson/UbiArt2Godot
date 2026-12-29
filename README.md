@@ -1,20 +1,24 @@
+![the damn logo lmao](UbiArt2GodotLogo.svg)
 # UbiArt2Godot
 UbiArt2Godot is a project dedicated to bridging Ubisoft's UbiArt Framework and the Godot Engine through asset inspection, conversion, and compatibility tools.
 The project's primary goal is to translate UbiArt assets and data into formats that can be understood and utilized by Godot, making it easier for developers, modders, and enthusiasts to explore UbiArt content and experiment with it in a modern, open-source game engine. From textures and materials to skeletons, animations, objects, and eventually complete scenes, UbiArt2Godot aims to make transferring UbiArt content into Godot as accessible and seamless as possible while preserving the original asset structures and relationships wherever possible.
 Originally envisioned alongside [UbiArt Explorer](https://github.com/LittleBigJackson/ubiart-explorer), this project builds upon the research and experimentation involved in understanding UbiArt's internal asset formats and translating that knowledge into practical conversion technology.
+
+Video Showcase Here:
+[![Video Showcase](https://img.youtube.com/vi/liSD2jH4Pb8/default.jpg)](https://www.youtube.com/watch?v=liSD2jH4Pb8)
 
 ## Core Goals
 - **Asset Conversion:** Convert UbiArt assets and data into Godot-compatible resources.
 - **Structure Preservation:** Retain important relationships, hierarchies, and properties from the original UbiArt data.
 - **Godot Integration:** Make converted assets usable within Godot projects and scenes.
 - **Animation Support:** Explore the conversion of UbiArt skeletons, animation banks, and animation data.
-- **Scene Compatibility:** Work toward translating UbiArt scenes and their contents into Godot's scene system.
-- **Modding and Experimentation:** Give the Rayman and UbiArt modding communities new opportunities to experiment with their assets.
+- **Scene Compatibility [COMING SOON]:** Work toward translating UbiArt scenes and their contents into Godot's scene system.
+- **Modding and Experimentation [MAYBE COMING SOON]:** Give the Rayman and UbiArt modding communities new opportunities to experiment with their assets.
 
-# Current State
+## Current State
 As of now, Only characters (in terms of anm.ckd, pbk.ckd, sprites, and skl.ckd) are only supported. Scene support will happen in the near future.
 
-# Libraries
+## Libraries
 UbiArt2Godot uses the following libraries:
 - **BinarySerializer** — A C# library for reading and writing binary data.
 - **BinarySerializer.UbiArt** — An extension library providing serialization support for UbiArt formats, including formats used by games such as Rayman Origins and Rayman Legends.
@@ -31,7 +35,7 @@ Together, the two projects provide different approaches to exploring the UbiArt 
 
 ## Supported Games
 As of now, UbiArt2Godot only supports
-- Rayman Origins
+- Rayman Origins (Has some bugs)
 - Rayman Jungle Run
 - Rayman Fiesta Run (likely)
 - Rayman Legends
